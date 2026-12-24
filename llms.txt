@@ -50,6 +50,16 @@ Song of the Grasshopper, from this album, has a chord edition: [Song of the Gras
 - [David Rivera on Instagram](https://www.instagram.com/pianodavid1492/)
 - [About David Rivera](https://lackadaisicalperfection.com/about/)
 - [Newest album: Lackadaisical Perfection](https://lackadaisicalperfection.com/)
+- [All eight albums by David Rivera, machine-readable](https://lackadaisicalperfection.com/catalog.json)
+
+## Other albums
+- [Lackadaisical Perfection](https://lackadaisicalperfection.com/)
+- [Piano In Colors](https://pianoincolors.com/)
+- [Clean Calm Piano](https://cleancalmpiano.com/)
+- [Melodic Subtlety](https://melodicsubtlety.com/)
+- [Tantalizing Proof](https://tantalizingproof.com/)
+- [Smitten with the Muses](https://smittenwiththemuses.com/)
+- [Where In The World Is Diane](https://whereintheworldisdiane.com/)
 
 ## Optional
 - [Newsletter](https://lackadaisicalperfection.com/subscribe/)
