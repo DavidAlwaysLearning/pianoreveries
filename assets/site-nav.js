@@ -73,6 +73,132 @@
       }
     } catch (err) {}
   }, true);
+
+  /* Spotify, Apple Music, and Amazon Music taps: GoatCounter events such as
+     "spotify-song-of-the-grasshopper", "apple-album-piano-reveries", "amazon-artist".
+     Capture phase; never preventDefault, so the store still opens. Score PDFs and
+     YouTube channel links are other hosts, so those counts stay on their own paths. */
+  var storeHosts = {
+    "open.spotify.com": "spotify",
+    "music.apple.com": "apple",
+    "music.amazon.com": "amazon"
+  };
+
+  function kebab(text) {
+    return String(text || "")
+      .toLowerCase()
+      .replace(/&/g, " and ")
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+  }
+
+  function usefulName(text) {
+    var slug = kebab(text);
+    if (!slug) return "";
+    if (slug === "spotify" || slug === "apple" || slug === "apple-music" ||
+        slug === "amazon" || slug === "amazon-music" || slug === "listen-on-spotify" ||
+        slug === "listen-on-apple-music" || slug === "listen-on-amazon-music") {
+      return "";
+    }
+    return slug;
+  }
+
+  function cleanLabel(text) {
+    var s = String(text || "").replace(/\s+/g, " ").trim();
+    s = s.replace(/^listen to\s+/i, "");
+    s = s.replace(/^listen on\s+/i, "");
+    s = s.replace(/\s+on (spotify|apple music|amazon music)$/i, "");
+    return s;
+  }
+
+  function trackNameFromItem(li) {
+    var piece = li.querySelector(".piece") || li;
+    var clone = piece.cloneNode(true);
+    var junk = clone.querySelectorAll("a, .song-links");
+    for (var i = 0; i < junk.length; i++) {
+      if (junk[i].parentNode) junk[i].parentNode.removeChild(junk[i]);
+    }
+    return (clone.textContent || "").replace(/\s+/g, " ").trim();
+  }
+
+  function albumNameSlug() {
+    var cover = document.querySelector("img.cover");
+    if (cover) {
+      var src = cover.getAttribute("src") || "";
+      var file = src.split("/").pop() || "";
+      var match = file.match(/^(.+)-cover\.(jpe?g|png|webp)$/i);
+      if (match) {
+        var fromCover = kebab(match[1]);
+        if (fromCover) return fromCover;
+      }
+    }
+    var host = (location.hostname || "").replace(/^www\./, "").toLowerCase();
+    if (host === "pianoreveries.com" || host === "localhost" || host === "127.0.0.1" || host === "") {
+      return "piano-reveries";
+    }
+    var heading = document.querySelector("h1");
+    return kebab(heading ? heading.textContent : "") || "album";
+  }
+
+  function storeKind(url) {
+    var path = (url.pathname || "").toLowerCase();
+    if (/\/artists?\//.test(path)) return "artist";
+    if (url.searchParams && url.searchParams.get("i")) return "track";
+    if (/\/tracks?\//.test(path)) return "track";
+    if (/\/albums?\//.test(path)) return "album";
+    return "";
+  }
+
+  function storeSlug(a, url) {
+    var li = a.closest ? a.closest("li") : null;
+    if (li && (li.closest("ol.tracks") || li.querySelector(".piece"))) {
+      var track = usefulName(trackNameFromItem(li));
+      if (track) return track;
+    }
+    var aria = usefulName(cleanLabel(a.getAttribute("aria-label")));
+    if (aria) return aria;
+    var kind = storeKind(url);
+    if (kind === "artist") return "artist";
+    if (kind === "album") return "album-" + albumNameSlug();
+    var text = usefulName(cleanLabel(a.textContent));
+    if (text) return text;
+    var img = a.querySelector ? a.querySelector("img[alt]") : null;
+    var alt = usefulName(cleanLabel(img ? img.getAttribute("alt") : ""));
+    if (alt) return alt;
+    if (kind === "track") {
+      var parts = (url.pathname || "").split("/").filter(Boolean);
+      var named = parts.length >= 2 ? usefulName(parts[parts.length - 2].replace(/-/g, " ")) : "";
+      if (named) return named;
+    }
+    return kind || "link";
+  }
+
+  function countStoreClick(event) {
+    if (event.type === "auxclick" && event.button !== 1) return;
+    if (event.type === "click" && event.button === 1) return;
+    var a = event.target && event.target.closest ? event.target.closest("a[href]") : null;
+    if (!a) return;
+    var url;
+    try { url = new URL(a.getAttribute("href"), location.href); } catch (err) { return; }
+    var prefix = storeHosts[url.hostname.toLowerCase()];
+    if (!prefix) return;
+    var slug = storeSlug(a, url);
+    if (!slug) return;
+    var name = prefix + "-" + slug;
+    try {
+      if (window.goatcounter && typeof window.goatcounter.count === "function") {
+        window.goatcounter.count({
+          path: name,
+          title: name,
+          referrer: window.location.pathname,
+          event: true
+        });
+      }
+    } catch (err) {}
+  }
+
+  document.addEventListener("click", countStoreClick, true);
+  document.addEventListener("auxclick", countStoreClick, true);
 })();
 
 /* Site menu. Same destinations on every page: About, Scores, Subscribe, then the eight albums.
